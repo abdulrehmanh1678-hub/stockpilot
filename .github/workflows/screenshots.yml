@@ -1,0 +1,26 @@
+# Run by hand after changing how the app looks. Takes the README's pictures and commits them.
+name: Update screenshots
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: only-used-in-this-run
+      POSTGRES_PASSWORD: onlyusedinthisrun
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - run: docker compose exec -T app python manage.py seed_demo --password demo-pass-1234
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - run: pip install playwright==1.66.1 && playwright install --with-deps chromium
+      - run: python scripts/browser_check.py http://localhost:8000 --password demo-pass-1234 --shots docs
+      - name: Commit the pictures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || git commit -m "Update screenshots"
+          git push
