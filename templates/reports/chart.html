@@ -1,6 +1,6 @@
 <figure class="chart" data-chart>
 <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Revenue for each day. The numbers are in the sales report table.">
-  {% for line in chart.grid %}<line class="grid" x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ line.y }}" y2="{{ line.y }}"/><text class="tick end" x="{{ chart.left|add:'-8' }}" y="{{ line.y }}" dy="4">{{ line.label }}</text>{% endfor %}
+  {% for line in chart.grid %}<line class="grid" x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ line.y }}" y2="{{ line.y }}"/><text class="tick end" x="{{ chart.left|add:'-10' }}" y="{{ line.y }}" dy="4">{{ line.label }}</text>{% endfor %}
   {% for bar in chart.bars %}<g class="day" data-tip="{{ bar.row.label|date:'D j M' }}|{% money bar.row.revenue %}|{{ bar.row.items }} item{{ bar.row.items|pluralize }}">
     {% if bar.path %}<path class="bar" d="{{ bar.path }}"/>{% endif %}<rect class="hit" x="{{ bar.slot_x }}" y="{{ chart.top }}" width="{{ bar.slot_width }}" height="{{ chart.plot_height }}"/>
     {% if bar.labelled %}<text class="tick middle" x="{{ bar.middle }}" y="{{ chart.label_y }}">{{ bar.row.label|date:"j M" }}</text>{% endif %}</g>{% endfor %}

@@ -1,12 +1,12 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load humanize %}
 {% block title %}Today{% endblock %}
 {% block main %}
 <div class="head"><div><h1>Today</h1><p class="sub">{{ today|date:"l j F Y" }}</p></div></div>
 <dl class="tiles">
   <div class="card"><dt>Takings</dt><dd>{% money day.takings %}</dd><small>{{ sale_count }} sale{{ sale_count|pluralize }}</small></div>
   <div class="card"><dt>Profit</dt><dd>{% money day.profit %}</dd><small>{% if day.margin is not None %}{{ day.margin }}% of revenue{% else %}No revenue yet{% endif %}</small></div>
-  <div class="card"><dt>Items sold</dt><dd>{{ day.items }}</dd></div>
-  <div class="card"><dt>Stock at cost</dt><dd>{% money stock.cost %}</dd><small>{{ stock.units }} items on the shelves</small></div>
+  <div class="card"><dt>Items sold</dt><dd>{{ day.items|intcomma }}</dd></div>
+  <div class="card"><dt>Stock at cost</dt><dd>{% money stock.cost %}</dd><small>{{ stock.units|intcomma }} items on the shelves</small></div>
 </dl>
 <section class="card"><h2>Revenue, last 14 days <a href="{% url 'sales_report' %}">Sales report</a></h2>{% include "reports/chart.html" %}</section>
 <div class="columns">

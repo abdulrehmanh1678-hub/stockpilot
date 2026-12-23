@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -116,3 +117,7 @@ def test_bars_stay_inside_the_chart():
     chart = daily_bars(rows)
     assert [bool(bar["path"]) for bar in chart["bars"]] == [False, False, True, True]
     assert float(chart["grid"][-1]["y"]) == chart["top"]
+    heights = [float(number) for bar in chart["bars"] for number in re.findall(r"V([\d.]+)Q", bar["path"])]
+    assert min(heights) >= chart["top"]
+    labels = [line["label"] for line in chart["grid"]]
+    assert labels == ["0", "50", "100", "150"]

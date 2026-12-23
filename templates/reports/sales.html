@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load humanize %}
 {% block title %}Sales report{% endblock %}
 {% block main %}
 <div class="head"><div><h1>Sales report</h1><p class="sub">Refunds are taken off on the day they were given. Revenue is without tax.</p></div><a href="{% query format='csv' %}">Export</a></div>
@@ -8,7 +8,7 @@
   <div class="card"><dt>Revenue</dt><dd>{% money total.revenue %}</dd><small>{{ sale_count }} sale{{ sale_count|pluralize }}</small></div>
   <div class="card"><dt>Profit</dt><dd>{% money total.profit %}</dd><small>{% if total.margin is not None %}{{ total.margin }}% of revenue{% endif %}</small></div>
   <div class="card"><dt>Tax collected</dt><dd>{% money total.tax %}</dd></div>
-  <div class="card"><dt>Items sold</dt><dd>{{ total.items }}</dd></div>
+  <div class="card"><dt>Items sold</dt><dd>{{ total.items|intcomma }}</dd></div>
 </dl>
 <section class="card"><h2>Revenue by day</h2>{% include "reports/chart.html" %}</section>
 <div class="card table"><table>

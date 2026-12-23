@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load humanize %}
 {% block title %}Stock value{% endblock %}
 {% block main %}
 <div class="head"><h1>Stock value</h1><a href="{% query format='csv' %}">Export</a></div>
 <dl class="tiles">
   <div class="card"><dt>What it cost you</dt><dd>{% money totals.cost %}</dd></div>
   <div class="card"><dt>What it would sell for</dt><dd>{% money totals.shelf %}</dd></div>
-  <div class="card"><dt>Items on the shelves</dt><dd>{{ totals.units }}</dd></div>
+  <div class="card"><dt>Items on the shelves</dt><dd>{{ totals.units|intcomma }}</dd></div>
 </dl>
 <nav class="tabs" aria-label="Which stock"><a href="{% url 'stock_report' %}"{% if not slow %} aria-current="page"{% endif %}>All stock</a><a href="?show=slow"{% if slow %} aria-current="page"{% endif %}>Not sold in {{ days }} days</a></nav>
 <div class="card table"><table>

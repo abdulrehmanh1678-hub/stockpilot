@@ -68,7 +68,7 @@ small, .sub { color: var(--soft); font-size: .875rem; font-weight: 400; }
 .tiles .card { margin: 0; padding: 14px 18px; }
 .tiles dt { color: var(--soft); font-size: .875rem; }
 .tiles dd { margin: 0; font-size: 1.6rem; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; }
-.tiles dd.words { font-size: 1.05rem; line-height: 2.1rem; }
+.tiles dd.words { font-size: 1.05rem; margin-top: 4px; }
 
 .table { padding: 0; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -111,7 +111,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--go); width: 18px; 
 .inline .field { margin: 0; flex: 1; }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
 .filters label { font-size: .8125rem; color: var(--soft); }
-.filters input, .filters select { display: block; }
+.filters input, .filters select { display: block; height: 42px; font-size: .9375rem; }
+.filters .button { height: 42px; padding-block: 0; }
 .filters .grow { flex: 1 1 220px; }
 .filters .grow input { width: 100%; }
 .note { padding: 10px 14px; border-radius: 8px; background: var(--wash); margin-bottom: 12px; }
@@ -145,7 +146,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--go); width: 18px; 
 .product:hover:not(:disabled) { border-color: var(--go); }
 .product:active:not(:disabled) { background: var(--wash); }
 .product:disabled { opacity: .55; cursor: default; }
-.product-name { flex: 1; line-height: 1.3; }
+.product-name { flex: 1; line-height: 1.3; margin-bottom: 6px; }
 .product small.low { color: var(--low); font-weight: 600; }
 .basket { position: sticky; top: 20px; margin: 0; }
 .basket ul { list-style: none; margin: 0 0 12px; padding: 0; max-height: 38vh; overflow-y: auto; }
@@ -164,10 +165,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--go); width: 18px; 
 .sums dd, .receipt dd { margin: 0; font-variant-numeric: tabular-nums; }
 .sums .total { font-size: 1.35rem; font-weight: 700; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
 .pay { border: 0; padding: 0; margin: 0 0 14px; display: flex; gap: 6px; }
-.pay legend { font-weight: 600; margin-bottom: 4px; }
+.pay legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
 .pay label { flex: 1; position: relative; }
 .pay input { position: absolute; opacity: 0; }
-.pay span { display: block; text-align: center; font-size: .9rem; padding: 8px 4px; border: 1px solid var(--field); border-radius: 8px; cursor: pointer; }
+.pay span { display: grid; place-items: center; height: 100%; min-height: 40px; text-align: center; line-height: 1.2; font-size: .9rem; padding: 6px 4px; border: 1px solid var(--field); border-radius: 8px; cursor: pointer; }
 .pay input:checked + span { background: var(--wash); border-color: var(--go); color: var(--go-dark); font-weight: 600; }
 .pay input:focus-visible + span { outline: 3px solid var(--go); outline-offset: 2px; }
 dialog { border: 0; border-radius: 14px; padding: 28px; background: var(--card); color: var(--ink); min-width: min(340px, 90vw); }
@@ -201,6 +202,7 @@ dialog::backdrop { background: #06150f99; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; }
   .tabs > * { white-space: nowrap; }
   .tiles { grid-template-columns: 1fr 1fr; }
+  .chart .tick { font-size: 19px; }
   th, td { padding: 9px 12px; }
 }
 @media print {

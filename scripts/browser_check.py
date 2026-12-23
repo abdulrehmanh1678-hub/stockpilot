@@ -123,6 +123,7 @@ def fill_basket(page):
     page.get_by_role("button", name="One more Whole milk").click()
     page.get_by_label("Cash received").fill("20")
     page.locator("#cash").blur()
+    page.evaluate("window.scrollTo(0, 0); document.getElementById('products').scrollTo(0, 0)")
 
 
 def take_pictures(owner, phone, dark):
@@ -135,7 +136,7 @@ def take_pictures(owner, phone, dark):
     for name, address in (("reorder", "/reorder"), ("report", "/reports/sales"), ("products", "/products")):
         owner.goto(address)
         shot(owner, name)
-    owner.goto("/movements")
+    owner.goto("/products?q=sourdough")
     owner.locator("table a").first.click()
     shot(owner, "product")
     fill_basket(phone)
