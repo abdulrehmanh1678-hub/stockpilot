@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ sale.number }}{% endblock %}
+{% block main %}
+<div class="head no-print"><h1>{{ sale.number }}</h1><div class="actions"><button type="button" class="button plain" data-print>Print</button><a class="button" href="{% url 'sell' %}">New sale</a></div></div>
+<div class="columns">
+<article class="receipt" aria-label="Receipt">
+  <header><b>{{ shop.name }}</b>{% if shop.address %}<span>{{ shop.address }}</span>{% endif %}<span>{{ sale.number }} · {{ sale.created_at|date:"j M Y, H:i" }}</span><span>Served by {{ sale.cashier.display_name }}</span></header>
+  <table>{% for line in lines %}<tr><td>{{ line.name }}<small>{{ line.quantity }} × {% money line.unit_price %}</small></td><td class="n">{% money line.gross %}</td></tr>{% endfor %}</table>
+  <dl>
+    {% if sale.discount %}<div><dt>Subtotal</dt><dd>{% money sale.subtotal %}</dd></div><div><dt>Discount {{ sale.discount_percent|floatformat:"-2" }}%</dt><dd>-{% money sale.discount %}</dd></div>{% endif %}
+    {% if sale.tax and not sale.tax_included %}<div><dt>Tax {{ sale.tax_rate|floatformat:"-2" }}%</dt><dd>{% money sale.tax %}</dd></div>{% endif %}
+    <div class="total"><dt>Total</dt><dd>{% money sale.total %}</dd></div>
+    {% if sale.tax and sale.tax_included %}<div><dt>Includes tax {{ sale.tax_rate|floatformat:"-2" }}%</dt><dd>{% money sale.tax %}</dd></div>{% endif %}
+    <div><dt>{{ sale.get_payment_display }}</dt><dd>{% if sale.cash_received is not None %}{% money sale.cash_received %}{% else %}{% money sale.total %}{% endif %}</dd></div>
+    {% if sale.change_due %}<div><dt>Change</dt><dd>{% money sale.change_due %}</dd></div>{% endif %}
+    {% for item in refunds %}<div><dt>Refund {{ item.created_at|date:"j M Y" }}</dt><dd>-{% money item.total %}</dd></div>{% endfor %}
+  </dl>
+  {% if shop.receipt_note %}<p>{{ shop.receipt_note }}</p>{% endif %}
+</article>
+<div class="no-print">
+{% for item in refunds %}<div class="card"><h2>Refunded {% money item.total %}</h2><p class="sub">{{ item.created_at|date:"j M Y, H:i" }} by {{ item.user.display_name }}. {% if item.restocked %}Back on the shelf.{% else %}Not put back in stock.{% endif %}</p><ul>{% for line in item.lines.all %}<li>{{ line.quantity }} × {{ line.sale_line.name }}</li>{% endfor %}</ul>{% if item.reason %}<p>{{ item.reason }}</p>{% endif %}</div>{% endfor %}
+{% if can_refund %}
+<form class="card form" method="post" action="{% url 'sale_refund' sale.pk %}">{% csrf_token %}<h2>Refund</h2>
+  <input type="hidden" name="key" value="{{ refund_key }}">
+  {% for line in lines %}{% if line.returnable %}<div class="field side-by-side"><label for="r{{ line.pk }}">{{ line.name }} <small>up to {{ line.returnable }}</small></label><input class="small" id="r{{ line.pk }}" name="r{{ line.pk }}" type="number" min="0" max="{{ line.returnable }}" value="0"></div>{% endif %}{% endfor %}
+  <div class="field check"><input type="checkbox" id="restock" name="restock" value="yes" checked> <label for="restock">Put the items back in stock</label><small>Untick this if they are damaged.</small></div>
+  <div class="field"><label for="reason">Reason</label><input id="reason" name="reason" maxlength="200"></div>
+  <button class="button">Refund these items</button></form>
+{% endif %}
+</div></div>
+{% endblock %}

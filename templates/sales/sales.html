@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+{% block main %}
+<div class="head"><h1>{% if user.is_owner %}Sales{% else %}Your sales{% endif %}</h1></div>
+<form class="filters" method="get">{% include "period.html" %}<label>Receipt number <input type="search" name="q" value="{{ request.GET.q }}" placeholder="S-000123"></label><button class="button plain">Show</button></form>
+{% if page.object_list %}<div class="card table"><table>
+  <thead><tr><th>Receipt</th><th>When</th><th>Sold by</th><th>Paid with</th><th class="n">Total</th></tr></thead>
+  <tbody>{% for sale in page %}<tr><td><a href="{% url 'sale' sale.pk %}">{{ sale.number }}</a>{% if sale.refunds.all %} <span class="chip">Refund</span>{% endif %}</td><td>{{ sale.created_at|date:"j M Y, H:i" }}</td><td>{{ sale.cashier.display_name }}</td><td>{{ sale.get_payment_display }}</td><td class="n">{% money sale.total %}</td></tr>{% endfor %}</tbody>
+</table></div>{% include "pager.html" %}
+{% else %}<div class="card empty"><p>No sales match these dates.</p></div>{% endif %}
+{% endblock %}

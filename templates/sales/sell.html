@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}New sale{% endblock %}
+{% block body_class %}selling{% endblock %}
+{% block head %}<script src="{% static 'js/totals.js' %}" defer></script>
+<script src="{% static 'js/sell.js' %}" defer></script>{% endblock %}
+{% block main %}
+<h1 class="hidden">New sale</h1>
+<div id="sell" class="sell" data-search="{% url 'sell_search' %}" data-checkout="{% url 'sell_checkout' %}" data-csrf="{{ csrf_token }}"
+  data-currency="{{ shop.currency }}" data-tax="{{ shop.tax_rate }}" data-tax-included="{{ shop.prices_include_tax|yesno:'yes,no' }}" data-person="{{ user.pk }}">
+  <section class="shelf" aria-label="Products">
+    <input id="search" type="search" placeholder="Search, or scan a barcode" aria-label="Search, or scan a barcode" autocomplete="off" autofocus>
+    <div class="tabs" id="categories" role="group" aria-label="Category"><button type="button" data-category="" aria-pressed="true">All</button>{% for item in categories %}<button type="button" data-category="{{ item.pk }}" aria-pressed="false">{{ item.name }}</button>{% endfor %}</div>
+    <div id="products" class="cards" aria-live="polite"></div>
+  </section>
+  <section class="basket card" aria-label="Basket">
+    <h2>Basket <button type="button" class="quiet" id="clear">Clear</button></h2>
+    <p id="problem" class="note error" role="alert" hidden></p>
+    <ul id="lines"></ul>
+    <p id="nothing" class="sub">Tap a product to add it.</p>
+    <dl class="sums">
+      <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+      <div><dt><label for="discount">Discount %</label></dt><dd><input class="small" id="discount" type="number" min="0" max="{{ discount_limit|floatformat:'-2u' }}" step="0.5" value="0"></dd></div>
+      <div id="tax-row"{% if not shop.tax_rate %} hidden{% endif %}><dt>{% if shop.prices_include_tax %}Tax included{% else %}Tax{% endif %}</dt><dd id="tax"></dd></div>
+      <div class="total"><dt>Total</dt><dd id="total"></dd></div>
+    </dl>
+    <fieldset class="pay"><legend>Paying with</legend>{% for value, label in payments %}<label><input type="radio" name="payment" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+    <div class="field" id="cash-row"><label for="cash">Cash received <span id="change" class="sub"></span></label><input id="cash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Leave empty for the exact amount"></div>
+    <button type="button" class="button wide" id="finish" disabled>Finish sale</button>
+  </section>
+  <dialog id="done" aria-labelledby="done-title"><h2 id="done-title">Sale finished</h2><p id="done-text"></p><div class="actions"><button type="button" class="button" id="next">Next customer</button><a id="receipt" href="#">Receipt</a></div></dialog>
+</div>
+{% endblock %}
