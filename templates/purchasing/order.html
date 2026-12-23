@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ order.number }}{% endblock %}
+{% block main %}
+<div class="head"><div><h1>{{ order.number }} <span class="chip {{ order.status }}">{{ order.get_status_display }}</span></h1>
+<p class="sub">{{ order.supplier }}{% if order.ordered_at %} · Ordered {{ order.ordered_at|date:"j M Y" }}{% endif %}{% if order.received_at %} · Received {{ order.received_at|date:"j M Y" }}{% endif %}{% if order.note %} · {{ order.note }}{% endif %}</p></div>
+{% if user.is_owner %}<div class="actions">
+  {% if order.status == "draft" or order.status == "ordered" %}<form method="post" action="{% url 'order_cancel' order.pk %}" data-confirm="Cancel {{ order.number }}?">{% csrf_token %}<button class="quiet">Cancel order</button></form>{% endif %}
+  {% if order.status == "draft" and lines %}<form method="post" action="{% url 'order_place' order.pk %}">{% csrf_token %}<button class="button">Mark as ordered</button></form>{% endif %}
+</div>{% endif %}</div>
+{% if order.status == "draft" %}
+<form method="post" action="{% url 'order_lines' order.pk %}">{% csrf_token %}
+<div class="card table"><table>
+  <thead><tr><th>Product</th><th class="n">Quantity</th><th class="n">Cost of each</th><th class="n">Total</th></tr></thead>
+  <tbody>{% for line in lines %}<tr><td>{{ line.product.name }} <small>{{ line.product.sku }}</small></td>
+    <td class="n"><input class="small" type="number" min="0" name="q{{ line.pk }}" value="{{ line.quantity }}" aria-label="Quantity of {{ line.product.name }}"></td>
+    <td class="n"><input class="small" type="number" min="0" step="0.01" name="c{{ line.pk }}" value="{{ line.unit_cost }}" aria-label="Cost of {{ line.product.name }}"></td>
+    <td class="n">{% money line.total %}</td></tr>{% endfor %}
+  <tr><td><select name="product" aria-label="Add a product"><option value="">Add a product…</option>{% for product in products %}<option value="{{ product.pk }}">{{ product.name }} ({{ product.sku }})</option>{% endfor %}</select></td>
+    <td class="n"><input class="small" type="number" min="1" name="quantity" aria-label="Quantity to add"></td>
+    <td class="n"><input class="small" type="number" min="0" step="0.01" name="cost" placeholder="Last cost" aria-label="Cost of the product to add"></td><td></td></tr></tbody>
+  <tfoot><tr><th colspan="3">Order total</th><td class="n">{% money order.total %}</td></tr></tfoot>
+</table></div>
+<div class="actions"><button class="button plain">Save lines</button><small>Set a quantity to 0 to take a line off.</small></div>
+</form>
+{% else %}
+{% if order.is_open %}<form method="post" action="{% url 'order_receive' order.pk %}">{% csrf_token %}<input type="hidden" name="seen" value="{{ seen }}">{% endif %}
+<div class="card table"><table>
+  <thead><tr><th>Product</th><th class="n">Ordered</th><th class="n">Received</th>{% if order.is_open %}<th class="n">Arrived now</th>{% endif %}{% if user.is_owner %}<th class="n">Cost of each</th><th class="n">Total</th>{% endif %}</tr></thead>
+  <tbody>{% for line in lines %}<tr><td><a href="{% url 'product' line.product_id %}">{{ line.product.name }}</a> <small>{{ line.product.sku }}</small></td><td class="n">{{ line.quantity }}</td><td class="n">{{ line.received }}</td>
+    {% if order.is_open %}<td class="n">{% if line.outstanding %}<input class="small" type="number" min="0" max="{{ line.outstanding }}" name="r{{ line.pk }}" value="{{ line.outstanding }}" aria-label="{{ line.product.name }} arrived now">{% else %}All here{% endif %}</td>{% endif %}
+    {% if user.is_owner %}<td class="n">{% money line.unit_cost %}</td><td class="n">{% money line.total %}</td>{% endif %}</tr>{% endfor %}</tbody>
+  {% if user.is_owner %}<tfoot><tr><th colspan="{% if order.is_open %}5{% else %}4{% endif %}">Order total</th><td class="n">{% money order.total %}</td></tr></tfoot>{% endif %}
+</table></div>
+{% if order.is_open %}<div class="actions"><button class="button">Book in this delivery</button><small>Change the numbers if something is missing. The rest stays on order.</small></div></form>{% endif %}
+{% endif %}
+{% endblock %}

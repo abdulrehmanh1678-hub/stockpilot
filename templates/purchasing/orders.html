@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{% if user.is_owner %}Purchase orders{% else %}Deliveries{% endif %}{% endblock %}
+{% block main %}
+<div class="head"><h1>{% if user.is_owner %}Purchase orders{% else %}Deliveries on the way{% endif %}</h1>{% if user.is_owner %}<a class="button" href="{% url 'order_new' %}">New order</a>{% endif %}</div>
+{% if page.object_list %}<div class="card table"><table>
+  <thead><tr><th>Order</th><th>Supplier</th><th>Status</th><th>Made</th>{% if user.is_owner %}<th class="n">Total</th>{% endif %}</tr></thead>
+  <tbody>{% for order in page %}<tr><td><a href="{% url 'order' order.pk %}">{{ order.number }}</a></td><td>{{ order.supplier }}</td><td><span class="chip {{ order.status }}">{{ order.get_status_display }}</span></td><td>{{ order.created_at|date:"j M Y" }}</td>{% if user.is_owner %}<td class="n">{% money order.total %}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table></div>{% include "pager.html" %}
+{% else %}<div class="card empty"><p>{% if user.is_owner %}No orders yet. Reorder suggests what to buy.{% else %}Nothing is on its way.{% endif %}</p></div>{% endif %}
+{% endblock %}

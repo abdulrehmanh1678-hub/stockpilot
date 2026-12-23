@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block main %}
+<div class="head"><h1>Suppliers</h1><a class="button" href="{% url 'supplier_new' %}">Add a supplier</a></div>
+{% if suppliers %}<div class="card table"><table>
+  <thead><tr><th>Name</th><th>Contact</th><th>Phone</th><th>Email</th><th class="n">Products</th></tr></thead>
+  <tbody>{% for item in suppliers %}<tr><td><a href="{% url 'supplier_edit' item.pk %}">{{ item.name }}</a></td><td>{{ item.contact|default:"–" }}</td><td>{{ item.phone|default:"–" }}</td><td>{{ item.email|default:"–" }}</td><td class="n">{{ item.count }}</td></tr>{% endfor %}</tbody>
+</table></div>{% else %}<div class="card empty"><p>Add the companies you buy from, then link products to them.</p></div>{% endif %}
+{% endblock %}

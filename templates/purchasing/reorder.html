@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Reorder{% endblock %}
+{% block main %}
+<div class="head"><div><h1>Reorder</h1><p class="sub">Everything at or below its low-stock level, grouped by who you buy it from.</p></div></div>
+{% for supplier, items, needed in groups %}
+<section class="group"><div class="head"><h2>{{ supplier.name|default:"No supplier set" }}</h2>
+{% if supplier and needed %}<form method="post" action="{% url 'reorder_draft' supplier.pk %}">{% csrf_token %}<button class="button">Draft an order</button></form>{% elif supplier %}<span class="sub">Already on its way</span>{% endif %}</div>
+<div class="card table"><table>
+  <thead><tr><th>Product</th><th class="n">In stock</th><th class="n">Low at</th><th class="n">On order</th><th class="n">Suggested</th></tr></thead>
+  <tbody>{% for item in items %}<tr><td><a href="{% url 'product' item.product.pk %}">{{ item.product.name }}</a></td><td class="n">{% include "catalog/stock_chip.html" with product=item.product %} {{ item.product.on_hand }}</td><td class="n">{{ item.product.reorder_level }}</td><td class="n">{{ item.on_order }}</td><td class="n"><b>{{ item.quantity }}</b></td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% empty %}<div class="card empty"><p>Nothing is low. You're well stocked.</p></div>{% endfor %}
+{% endblock %}
