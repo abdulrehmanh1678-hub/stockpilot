@@ -75,6 +75,7 @@ together or not at all.
 |---|---|
 | Two tills sell the last item | The second waits for the first, sees 0 left and is refused |
 | Two baskets hold the same products in a different order | Locks are always taken in the same order, so neither gets stuck |
+| A product goes on a purchase order while it is being sold | The lock covers the stock figure and not links to the product, so neither waits |
 | Someone double-clicks Finish, or the connection drops and they retry | Each basket has its own key, and one key makes one sale |
 | A product is edited while it is being sold | Saving a product never writes its stock figure |
 | A delivery form is sent twice | The form says how much had arrived when it was opened. If that changed, it is refused |
@@ -119,7 +120,7 @@ pip install -r requirements-dev.txt
 DEBUG=1 pytest
 ```
 
-There are 244 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
+There are 245 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
 setup and [uses the shop in a real browser](scripts/browser_check.py), with two tills after the same stock.
 
 ## What it doesn't do

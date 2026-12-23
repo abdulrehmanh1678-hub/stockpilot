@@ -206,7 +206,7 @@ def refund(*, sale_id, quantities, user, restock=True, reason="", key=None, at=N
     if not user.is_owner:
         raise SaleError("Only an owner can give refunds.")
     # Locking the sale makes two refunds of it take turns.
-    sale = Sale.objects.select_for_update().get(pk=sale_id)
+    sale = Sale.objects.select_for_update(no_key=True).get(pk=sale_id)
     if key and (done := Refund.objects.filter(refund_key=key, sale=sale).first()):
         return done
     wanted = {pk: quantity for pk, quantity in quantities.items() if quantity}

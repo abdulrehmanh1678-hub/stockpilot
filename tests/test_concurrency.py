@@ -6,13 +6,21 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from django.db import connections
+from django.db import connection, connections, transaction
 from django.db.models import Sum
 
 from catalog.forms import ProductForm
 from catalog.models import Product
 from inventory.models import StockMovement
-from inventory.services import CountIsStale, NotEnoughStock, StockError, adjust, find_mismatches, record_count
+from inventory.services import (
+    CountIsStale,
+    NotEnoughStock,
+    StockError,
+    adjust,
+    find_mismatches,
+    lock_products,
+    record_count,
+)
 from purchasing.models import PurchaseLine, PurchaseOrder, Supplier
 from purchasing.services import draft_from_suggestions, place, receive
 from sales.models import Refund, Sale, SaleLine
@@ -77,6 +85,24 @@ def test_baskets_in_opposite_order_do_not_deadlock(make_product, staff):
     )
     assert len(of_type(results, Sale)) == 12, results
     assert set(Product.objects.values_list("on_hand", flat=True)) == {38}
+
+
+@pytest.mark.skipif(connection.vendor != "postgresql", reason="SQLite has no row locks")
+def test_a_product_being_sold_can_go_on_an_order(make_product, owner):
+    """Adding an order line checks the product row. If that had to wait for a sale's lock,
+    the two could deadlock, which happened once in about 2,800 sales under load."""
+    product = make_product(stock=5)
+    order = PurchaseOrder.objects.create(supplier=Supplier.objects.create(name="Acme"), created_by=owner)
+
+    def add_line():
+        with connection.cursor() as cursor:
+            cursor.execute("SET lock_timeout = '2s'")
+        return PurchaseLine.objects.create(order=order, product=product, quantity=1, unit_cost=1)
+
+    with transaction.atomic():
+        lock_products([product.pk])
+        [line] = race(add_line)
+    assert isinstance(line, PurchaseLine), line
 
 
 def test_a_double_click_makes_one_sale(make_product, staff):

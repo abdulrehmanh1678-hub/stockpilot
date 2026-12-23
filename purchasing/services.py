@@ -26,7 +26,7 @@ class Suggestion:
 
 
 def _lock(order_id):
-    return PurchaseOrder.objects.select_for_update().get(pk=order_id)
+    return PurchaseOrder.objects.select_for_update(no_key=True).get(pk=order_id)
 
 
 def on_order_by_product():
@@ -61,7 +61,7 @@ def last_cost(product):
 def draft_from_suggestions(supplier, user):
     """Turn the reorder suggestions for one supplier into a draft order."""
     # Taking the supplier's lock stops a double-click from making two drafts.
-    supplier = Supplier.objects.select_for_update().get(pk=supplier.pk)
+    supplier = Supplier.objects.select_for_update(no_key=True).get(pk=supplier.pk)
     needed = [item for item in suggestions() if item.product.supplier_id == supplier.pk and item.quantity]
     if not needed:
         raise OrderError(f"Nothing from {supplier.name} needs ordering right now.")

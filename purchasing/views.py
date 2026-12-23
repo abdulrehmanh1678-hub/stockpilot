@@ -67,7 +67,7 @@ def order_detail(request, pk):
 @transaction.atomic
 def order_lines(request, pk):
     """Save every line of a draft in one go. A quantity of 0 takes the line off."""
-    order = get_object_or_404(PurchaseOrder.objects.select_for_update(), pk=pk)
+    order = get_object_or_404(PurchaseOrder.objects.select_for_update(no_key=True), pk=pk)
     if order.status != PurchaseOrder.Status.DRAFT:
         messages.error(request, "Only a draft can be changed.")
         return redirect("order", pk=pk)

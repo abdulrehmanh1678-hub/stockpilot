@@ -49,9 +49,11 @@ class Change:
 def lock_products(product_ids):
     """Lock products and return them fresh, keyed by id. Call this inside a transaction."""
     ids = set(product_ids)
-    # On PostgreSQL this is SELECT ... FOR UPDATE. On SQLite the transaction already
-    # holds the write lock (see transaction_mode in the settings).
-    rows = Product.objects.select_for_update().filter(pk__in=ids).order_by("pk")
+    # On PostgreSQL this is SELECT ... FOR NO KEY UPDATE. Plain FOR UPDATE would also block
+    # new rows that point at the product, such as a line on a purchase order, and those two
+    # can deadlock. On SQLite the transaction already holds the write lock (see
+    # transaction_mode in the settings).
+    rows = Product.objects.select_for_update(no_key=True).filter(pk__in=ids).order_by("pk")
     found = {product.pk: product for product in rows}
     if len(found) != len(ids):
         raise StockError("One of the products no longer exists.")
