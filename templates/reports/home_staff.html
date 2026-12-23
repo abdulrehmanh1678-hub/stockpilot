@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block main %}
+<div class="head"><div><h1>Hello, {{ user.display_name }}</h1><p class="sub">{{ today|date:"l j F Y" }} · {{ my_sales }} sale{{ my_sales|pluralize }} by you today</p></div><a class="button" href="{% url 'sell' %}">New sale</a></div>
+<div class="columns">
+  {% include "reports/low.html" %}
+  <section class="card"><h2>Your last sales</h2>{% if recent %}<ul class="rows">{% for sale in recent %}<li><a href="{% url 'sale' sale.pk %}">{{ sale.number }}</a><span>{{ sale.created_at|date:"j M, H:i" }} · {% money sale.total %}</span></li>{% endfor %}</ul>{% else %}<p class="sub">Your sales show up here.</p>{% endif %}</section>
+</div>
+{% if waiting %}<section class="card"><h2>Deliveries on the way</h2><ul class="rows">{% for order in waiting %}<li><a href="{% url 'order' order.pk %}">{{ order.number }}</a><span>{{ order.supplier }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

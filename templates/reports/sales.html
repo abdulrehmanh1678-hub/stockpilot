@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Sales report{% endblock %}
+{% block main %}
+<div class="head"><div><h1>Sales report</h1><p class="sub">Refunds are taken off on the day they were given. Revenue is without tax.</p></div><a href="{% query format='csv' %}">Export</a></div>
+<form class="filters" method="get">{% include "period.html" %}
+  <label>By <select name="by">{% for value, label in groups %}<option value="{{ value }}"{% if value == group %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button class="button plain">Show</button></form>
+<dl class="tiles">
+  <div class="card"><dt>Revenue</dt><dd>{% money total.revenue %}</dd><small>{{ sale_count }} sale{{ sale_count|pluralize }}</small></div>
+  <div class="card"><dt>Profit</dt><dd>{% money total.profit %}</dd><small>{% if total.margin is not None %}{{ total.margin }}% of revenue{% endif %}</small></div>
+  <div class="card"><dt>Tax collected</dt><dd>{% money total.tax %}</dd></div>
+  <div class="card"><dt>Items sold</dt><dd>{{ total.items }}</dd></div>
+</dl>
+<section class="card"><h2>Revenue by day</h2>{% include "reports/chart.html" %}</section>
+<div class="card table"><table>
+  <thead><tr><th>{{ title }}</th><th class="n">Items</th><th class="n">Revenue</th><th class="n">Tax</th><th class="n">Cost</th><th class="n">Profit</th></tr></thead>
+  <tbody>{% for row in rows %}<tr><td>{% if group == "day" %}{{ row.label|date:"D j M Y" }}{% else %}{{ row.label }}{% endif %}</td><td class="n">{{ row.items }}</td><td class="n">{% money row.revenue %}</td><td class="n">{% money row.tax %}</td><td class="n">{% money row.cost %}</td><td class="n">{% money row.profit %}</td></tr>{% empty %}<tr><td colspan="6">No sales in these dates.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th>Total</th><td class="n">{{ total.items }}</td><td class="n">{% money total.revenue %}</td><td class="n">{% money total.tax %}</td><td class="n">{% money total.cost %}</td><td class="n">{% money total.profit %}</td></tr></tfoot>
+</table></div>
+{% endblock %}

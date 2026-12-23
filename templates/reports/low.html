@@ -1,0 +1,4 @@
+<section class="card"><h2>Running low <span class="count">{{ low_count }}</span></h2>
+{% if low %}<ul class="rows">{% for product in low %}<li><a href="{% url 'product' product.pk %}">{{ product.name }}</a><span>{% include "catalog/stock_chip.html" %} {{ product.on_hand }}</span></li>{% endfor %}</ul>
+<p><a href="{% if user.is_owner %}{% url 'reorder' %}{% else %}{% url 'products' %}?show=low{% endif %}">{% if user.is_owner %}See what to reorder{% else %}See them all{% endif %}</a></p>
+{% else %}<p class="sub">Nothing is low right now.</p>{% endif %}</section>
