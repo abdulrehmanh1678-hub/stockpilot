@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block main %}
+<div class="head"><h1>Products</h1>{% if user.is_owner %}<div class="actions">
+  <a href="{% url 'categories' %}">Categories</a><a href="{% url 'product_import' %}">Import</a><a href="{% url 'product_export' %}">Export</a>
+  <a class="button" href="{% url 'product_new' %}">Add a product</a></div>{% endif %}</div>
+<form class="filters" method="get">
+  <label class="grow">Search <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Name, SKU or barcode"></label>
+  <label>Category <select name="category"><option value="">All</option>{% for item in categories %}<option value="{{ item.pk }}"{% if category == item.pk|slugify %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+  <label>Show <select name="show"><option value="">For sale</option><option value="low"{% if show == 'low' %} selected{% endif %}>Low stock</option><option value="out"{% if show == 'out' %} selected{% endif %}>None left</option><option value="hidden"{% if show == 'hidden' %} selected{% endif %}>Not for sale</option></select></label>
+  <button class="button plain">Filter</button>
+</form>
+{% if page.object_list %}
+<div class="card table"><table>
+  <thead><tr><th>Product</th><th>Category</th><th class="n">Price</th><th class="n">In stock</th>{% if user.is_owner %}<th class="n">Average cost</th>{% endif %}</tr></thead>
+  <tbody>{% for product in page %}<tr>
+    <td><a href="{% url 'product' product.pk %}">{{ product.name }}</a> <small>{{ product.sku }}</small></td>
+    <td>{{ product.category|default:"–" }}</td><td class="n">{% money product.price %}</td>
+    <td class="n">{% include "catalog/stock_chip.html" %} {{ product.on_hand }}</td>
+    {% if user.is_owner %}<td class="n">{% money product.average_cost %}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table></div>
+{% include "pager.html" %}
+{% else %}<div class="card empty"><p>No products match. Try another word or clear the filters.</p></div>{% endif %}
+{% endblock %}

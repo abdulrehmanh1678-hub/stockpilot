@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Import products{% endblock %}
+{% block main %}
+<div class="head"><h1>Import products</h1><a href="{% url 'products' %}">Back to products</a></div>
+{% if plan and plan.errors %}
+<div class="card problems" role="alert"><h2>Nothing was imported. {{ plan.errors|length }} thing{{ plan.errors|pluralize }} to fix:</h2>
+  <ul>{% for error in plan.errors|slice:":50" %}<li>{{ error }}</li>{% endfor %}</ul>{% if plan.errors|length > 50 %}<p>And more. Fix these first.</p>{% endif %}</div>
+{% elif plan %}
+<div class="card">
+  <h2>Ready to import</h2>
+  <p>{{ plan.new|length }} new, {{ plan.changed|length }} updated, {{ plan.unchanged }} without changes.</p>
+  {% if plan.stock_ignored %}<p>The stock and cost columns are left alone for {{ plan.stock_ignored }} product{{ plan.stock_ignored|pluralize }} you already have, so an old file can't overwrite live stock.</p>{% endif %}
+  <form method="post" action="{% url 'product_import_confirm' %}">{% csrf_token %}<button class="button">Import {{ plan.rows|length }} rows</button></form>
+</div>
+<div class="card table"><table>
+  <thead><tr><th>Row</th><th>Product</th><th>What happens</th><th class="n">Price</th><th class="n">Opening stock</th></tr></thead>
+  <tbody>{% for row in plan.rows|slice:":100" %}<tr><td>{{ row.number }}</td><td>{{ row.product.name }} <small>{{ row.product.sku }}</small></td>
+  <td>{% if row.is_new %}Added{% elif row.changes %}Updated: {{ row.changes|join:", " }}{% else %}No change{% endif %}</td><td class="n">{% money row.product.price %}</td><td class="n">{% if row.is_new %}{{ row.stock }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+<form class="card form" method="post" enctype="multipart/form-data">{% csrf_token %}
+  {% include "fields.html" %}
+  <p>The first row holds the column names. Only <b>sku</b> is always needed, and new products also need a <b>name</b> and a <b>price</b>. Empty cells leave things as they are.</p>
+  <p class="codes">{% for name in columns %}<code>{{ name }}</code> {% endfor %}</p>
+  <div class="actions"><button class="button">Check the file</button><a href="{% url 'product_export' %}">Download your products as an example</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block main %}
+<div class="head"><h1>Categories</h1></div>
+<form class="card form inline" method="post">{% csrf_token %}{% include "fields.html" %}<button class="button">Add</button></form>
+{% if categories %}<div class="card table"><table>
+  <thead><tr><th>Name</th><th class="n">Products for sale</th><th></th></tr></thead>
+  <tbody>{% for item in categories %}<tr><td><a href="{% url 'products' %}?category={{ item.pk }}">{{ item.name }}</a></td><td class="n">{{ item.count }}</td>
+  <td class="row-actions"><a href="{% url 'category_edit' item.pk %}">Rename</a><form method="post" action="{% url 'category_delete' item.pk %}">{% csrf_token %}<button class="quiet">Delete</button></form></td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+{% endblock %}

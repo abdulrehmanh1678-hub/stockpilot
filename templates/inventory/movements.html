@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Stock history{% endblock %}
+{% block main %}
+<div class="head"><h1>Stock history</h1><a href="{% query format='csv' %}">Export</a></div>
+<form class="filters" method="get">{% include "period.html" %}
+  <label>What <select name="kind"><option value="">Everything</option>{% for value, label in kinds %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <button class="button plain">Show</button></form>
+{% if page.object_list %}<div class="card table">{% include "inventory/history.html" with show_product=True %}</div>{% include "pager.html" %}
+{% else %}<div class="card empty"><p>No stock moved in these dates.</p></div>{% endif %}
+{% endblock %}

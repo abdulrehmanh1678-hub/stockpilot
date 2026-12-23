@@ -1,0 +1,8 @@
+<table>
+  <thead><tr><th>When</th>{% if show_product %}<th>Product</th>{% endif %}<th>What</th><th class="n">Change</th><th class="n">Stock after</th><th>By</th></tr></thead>
+  <tbody>{% for row in page %}<tr>
+    <td class="when">{{ row.at|date:"j M Y, H:i" }}</td>
+    {% if show_product %}<td><a href="{% url 'product' row.product_id %}">{{ row.product.name }}</a></td>{% endif %}
+    <td>{{ row.get_kind_display }}{% if row.sale and user.is_owner %} <a href="{% url 'sale' row.sale_id %}">{{ row.sale.number }}</a>{% elif row.sale %} {{ row.sale.number }}{% endif %}{% if row.purchase_order and user.is_owner %} <a href="{% url 'order' row.purchase_order_id %}">{{ row.purchase_order.number }}</a>{% endif %}{% if row.note %} <small>{{ row.note }}</small>{% endif %}</td>
+    <td class="n {% if row.quantity > 0 %}up{% else %}down{% endif %}">{{ row.quantity|signed }}</td><td class="n">{{ row.balance }}</td><td>{{ row.user.display_name }}</td></tr>{% endfor %}</tbody>
+</table>

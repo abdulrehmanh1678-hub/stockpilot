@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block main %}
+<div class="head"><div><h1>{{ product.name }}</h1><p class="sub">{{ product.sku }}{% if product.barcode %} · Barcode {{ product.barcode }}{% endif %}{% if product.category %} · {{ product.category }}{% endif %}{% if not product.is_active %} · Not for sale{% endif %}</p></div>
+{% if user.is_owner %}<div class="actions"><a href="{% url 'product_edit' product.pk %}">Edit</a><a class="button" href="{% url 'stock_adjust' product.pk %}">Count or adjust</a></div>{% endif %}</div>
+<dl class="tiles">
+  <div class="card"><dt>In stock {% include "catalog/stock_chip.html" %}</dt><dd>{{ product.on_hand }}</dd></div>
+  <div class="card"><dt>Price</dt><dd>{% money product.price %}</dd></div>
+  <div class="card"><dt>Low-stock level</dt><dd>{{ product.reorder_level|default:"Off" }}</dd></div>
+  {% if user.is_owner %}<div class="card"><dt>Average cost</dt><dd>{% money product.average_cost %}</dd></div>
+  <div class="card"><dt>Supplier</dt><dd class="words">{{ product.supplier|default:"None" }}</dd></div>{% endif %}
+</dl>
+<h2>Stock history</h2>
+{% if page.object_list %}<div class="card table">{% include "inventory/history.html" %}</div>{% include "pager.html" %}
+{% else %}<div class="card empty"><p>Nothing has come in or gone out yet.</p></div>{% endif %}
+{% endblock %}

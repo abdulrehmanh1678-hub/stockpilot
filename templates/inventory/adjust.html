@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Count or adjust {{ product.name }}{% endblock %}
+{% block main %}
+<div class="head"><div><h1>{{ product.name }}</h1><p class="sub">{{ product.on_hand }} in stock now</p></div><a href="{% url 'product' product.pk %}">Back</a></div>
+<div class="columns">
+  <form class="card form" method="post">{% csrf_token %}<h2>Count the shelf</h2>
+    <p>Sets the stock to what you counted and notes the difference.</p>
+    <input type="hidden" name="form" value="count">{% include "fields.html" with form=count_form %}
+    <button class="button">Save the count</button></form>
+  <form class="card form" method="post">{% csrf_token %}<h2>Something happened</h2>
+    <p>For breakages, theft, things the shop used, or stock that turned up.</p>
+    <input type="hidden" name="form" value="adjust">{% include "fields.html" with form=adjust_form %}
+    <button class="button">Save the change</button></form>
+</div>
+{% endblock %}
