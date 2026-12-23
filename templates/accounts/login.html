@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}signed-out{% endblock %}
+{% block main %}
+<form class="card form login" method="post">{% csrf_token %}
+  <img src="{% static 'icon.svg' %}" alt="" width="44" height="44">
+  <h1>{{ shop.name }}</h1>
+  {% include "fields.html" %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="button wide">Sign in</button>
+</form>
+{% endblock %}

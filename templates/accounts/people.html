@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block main %}
+<div class="head"><h1>People</h1><a class="button" href="{% url 'person_new' %}">Add a person</a></div>
+<div class="card table"><table>
+  <thead><tr><th>Name</th><th>Sign-in name</th><th>Role</th><th>Last signed in</th></tr></thead>
+  <tbody>{% for person in people %}<tr>
+    <td><a href="{% url 'person_edit' person.pk %}">{{ person.display_name }}</a></td><td>{{ person.username }}</td>
+    <td>{{ person.get_role_display }}{% if not person.is_active %} <span class="chip">Can't sign in</span>{% endif %}</td>
+    <td>{{ person.last_login|date:"j M Y, H:i"|default:"Never" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

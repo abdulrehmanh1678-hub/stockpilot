@@ -1,0 +1,35 @@
+[project]
+name = "stockpilot"
+version = "1.0.0"
+description = "Inventory, purchasing and point of sale for small shops"
+requires-python = ">=3.12"
+license = "MIT"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ", "S", "SIM", "C4", "RUF"]
+ignore = [
+  "DJ008",  # models that are never shown by name
+  "RUF012", # mutable class attributes are how Django is configured
+  "S311",   # the demo data wants repeatable random numbers
+]
+allowed-confusables = ["–", "×"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["S101"]
+"tests/*" = ["S101", "S105", "S106", "S603", "S607"]
+
+[tool.coverage.run]
+branch = true
+source = ["accounts", "catalog", "config", "inventory", "purchasing", "reports", "sales"]
+omit = ["*/migrations/*", "config/wsgi.py"]
+concurrency = ["thread"]

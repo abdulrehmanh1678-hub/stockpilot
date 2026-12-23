@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Home{% endblock %} · {{ shop.name }}</title>
+<link rel="icon" href="{% static 'icon.svg' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">Skip to the page</a>
+{% if user.is_authenticated %}{% with here=request.resolver_match.url_name %}
+<header class="side">
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'icon.svg' %}" alt="" width="28" height="28"><span>{{ shop.name }}</span></a>
+  <a class="button sell-link" href="{% url 'sell' %}"{% if here == 'sell' %} aria-current="page"{% endif %}>New sale</a>
+  <nav aria-label="Main">
+    <a href="{% url 'home' %}"{% if here == 'home' %} aria-current="page"{% endif %}>Today</a>
+    <a href="{% url 'sales' %}"{% if here == 'sales' or here == 'sale' %} aria-current="page"{% endif %}>Sales</a>
+    <a href="{% url 'products' %}"{% if here == 'products' or here == 'product' %} aria-current="page"{% endif %}>Products</a>
+    <a href="{% url 'orders' %}"{% if here == 'orders' or here == 'order' %} aria-current="page"{% endif %}>{% if user.is_owner %}Purchase orders{% else %}Deliveries{% endif %}</a>
+    {% if user.is_owner %}
+    <a href="{% url 'reorder' %}"{% if here == 'reorder' %} aria-current="page"{% endif %}>Reorder</a>
+    <a href="{% url 'suppliers' %}"{% if here == 'suppliers' %} aria-current="page"{% endif %}>Suppliers</a>
+    <a href="{% url 'movements' %}"{% if here == 'movements' %} aria-current="page"{% endif %}>Stock history</a>
+    <a href="{% url 'sales_report' %}"{% if here == 'sales_report' %} aria-current="page"{% endif %}>Sales report</a>
+    <a href="{% url 'stock_report' %}"{% if here == 'stock_report' %} aria-current="page"{% endif %}>Stock value</a>
+    <a href="{% url 'people' %}"{% if here == 'people' %} aria-current="page"{% endif %}>People</a>
+    <a href="{% url 'shop_settings' %}"{% if here == 'shop_settings' %} aria-current="page"{% endif %}>Settings</a>
+    {% endif %}
+  </nav>
+  <form class="who" method="post" action="{% url 'logout' %}">{% csrf_token %}
+    <span><b>{{ user.display_name }}</b> {{ user.get_role_display }}</span>
+    <button class="quiet">Sign out</button>
+  </form>
+</header>
+{% endwith %}{% endif %}
+<main id="main" tabindex="-1">
+  {% if messages %}<div class="notes" role="status">{% for message in messages %}<p class="note {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% block main %}{% endblock %}
+</main>
+</body>
+</html>
