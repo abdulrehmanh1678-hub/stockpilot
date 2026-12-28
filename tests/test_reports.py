@@ -1,3 +1,4 @@
+import random
 import re
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -8,7 +9,7 @@ from django.utils import timezone
 from accounts.models import ShopSettings
 from catalog.models import Category
 from reports.charts import daily_bars, nice_step
-from reports.figures import Figures, add_up, sales_by
+from reports.figures import GROUPS, Figures, add_up, sales_by
 from reports.periods import Period
 from sales.services import checkout, refund
 
@@ -42,6 +43,34 @@ def test_every_view_has_the_same_total(week, group):
     total = add_up(sales_by(group, week))
     assert (total.revenue, total.tax, total.cost, total.items) == (D("28.00"), D("2.80"), D("7.00"), 7)
     assert total.margin == 75
+
+
+def test_views_agree_to_the_cent_when_costs_have_parts_of_a_cent(make_product, owner):
+    rng = random.Random(5)
+    products = [
+        make_product(stock=2000, cost=f"0.{rng.randrange(10_000):04d}", price="1.99", category=category)
+        for category in [*(Category.objects.create(name=name) for name in "ABCDE"), None] * 5
+    ]
+    today = timezone.localdate()
+    for day in range(6):
+        for _ in range(8):
+            basket = [(product.pk, rng.randint(1, 9)) for product in rng.sample(products, 4)]
+            at = timezone.make_aware(datetime.combine(today - timedelta(days=day), datetime.min.time()))
+            checkout(user=owner, items=basket, at=at)
+    period = Period(today - timedelta(days=5), today)
+    totals = {group: add_up(sales_by(group, period)) for group in GROUPS}
+    assert len({(total.revenue, total.cost, total.profit) for total in totals.values()}) == 1, totals
+    for row in sales_by("product", period):
+        assert row.revenue == row.cost + row.profit
+
+
+def test_two_products_with_one_name_stay_two_rows(make_product, owner):
+    small = make_product(name="Candle", stock=5, price="3.00")
+    large = make_product(name="Candle", stock=5, price="7.00")
+    checkout(user=owner, items=[(small.pk, 1), (large.pk, 1), (make_product(name="Mug", stock=1).pk, 1)])
+    today = timezone.localdate()
+    rows = {row.label: row.revenue for row in sales_by("product", Period(today, today))}
+    assert rows == {f"Candle ({small.sku})": D("3.00"), f"Candle ({large.sku})": D("7.00"), "Mug": D("2.00")}
 
 
 def test_groups(week):

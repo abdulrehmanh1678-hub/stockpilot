@@ -5,7 +5,7 @@ day never changes afterwards. Revenue is without tax. Profit is revenue minus wh
 goods cost at the time of the sale.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -18,7 +18,7 @@ from sales.models import Payment, RefundLine, Sale, SaleLine
 
 GROUPS = {
     "day": ("Day", TruncDate("sale__created_at"), TruncDate("refund__created_at")),
-    "product": ("Product", F("product__name"), F("sale_line__product__name")),
+    "product": ("Product", F("product_id"), F("sale_line__product_id")),
     "category": (
         "Category",
         Coalesce("product__category__name", Value("No category")),
@@ -36,7 +36,12 @@ class Figures:
     items: int = 0
     revenue: Decimal = Decimal(0)
     tax: Decimal = Decimal(0)
-    cost: Decimal = Decimal(0)
+    # Costs have parts of a cent. They are kept until the end, so every view adds up to the same total.
+    exact_cost: Decimal = Decimal(0)
+
+    @property
+    def cost(self):
+        return round_money(self.exact_cost)
 
     @property
     def profit(self):
@@ -54,7 +59,17 @@ class Figures:
         self.items += sign * row["items"]
         self.revenue += sign * round_money(row["paid"] - row["tax_part"])
         self.tax += sign * round_money(row["tax_part"])
-        self.cost += sign * round_money(row["cost"])
+        self.exact_cost += sign * Decimal(row["cost"])
+
+
+def _product_labels(ids):
+    """Two products can share a name. Those get their SKU as well, and stay two rows."""
+    products = Product.objects.in_bulk(ids)
+    shared = Counter(product.name for product in products.values())
+    return {
+        pk: f"{product.name} ({product.sku})" if shared[product.name] > 1 else product.name
+        for pk, product in products.items()
+    }
 
 
 def sales_by(group, period):
@@ -97,8 +112,13 @@ def sales_by(group, period):
     if group == "day":
         for day in period.days:
             result.setdefault(day, Figures())
+    labels = {}
+    if group == "product":
+        labels = _product_labels(result)
+    elif group == "payment":
+        labels = dict(Payment.choices)
     for key, figures in result.items():
-        figures.label = Payment(key).label if group == "payment" else key
+        figures.label = labels.get(key, key)
     if group == "day":
         return [result[day] for day in sorted(result)]
     return sorted(result.values(), key=lambda figures: (-figures.revenue, str(figures.label)))
@@ -110,7 +130,7 @@ def add_up(rows):
         total.items += row.items
         total.revenue += row.revenue
         total.tax += row.tax
-        total.cost += row.cost
+        total.exact_cost += row.exact_cost
     return total
 
 

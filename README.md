@@ -121,7 +121,7 @@ pip install -r requirements-dev.txt
 DEBUG=1 pytest
 ```
 
-There are 249 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
+There are 251 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
 setup and [uses the shop in a real browser](scripts/browser_check.py), with two tills after the same stock.
 
 ## What it doesn't do
