@@ -5,6 +5,7 @@
 <p class="sub">{{ order.supplier }}{% if order.ordered_at %} · Ordered {{ order.ordered_at|date:"j M Y" }}{% endif %}{% if order.received_at %} · Received {{ order.received_at|date:"j M Y" }}{% endif %}{% if order.note %} · {{ order.note }}{% endif %}</p></div>
 {% if user.is_owner %}<div class="actions">
   {% if order.status == "draft" or order.status == "ordered" %}<form method="post" action="{% url 'order_cancel' order.pk %}" data-confirm="Cancel {{ order.number }}?">{% csrf_token %}<button class="quiet">Cancel order</button></form>{% endif %}
+  {% if order.status == "partial" %}<form method="post" action="{% url 'order_close' order.pk %}" data-confirm="Close {{ order.number }}? What hasn't arrived will no longer count as on its way.">{% csrf_token %}<button class="quiet">The rest isn't coming</button></form>{% endif %}
   {% if order.status == "draft" and lines %}<form method="post" action="{% url 'order_place' order.pk %}">{% csrf_token %}<button class="button">Mark as ordered</button></form>{% endif %}
 </div>{% endif %}</div>
 {% if order.status == "draft" %}
@@ -23,6 +24,7 @@
 <div class="actions"><button class="button plain">Save lines</button><small>Set a quantity to 0 to take a line off.</small></div>
 </form>
 {% else %}
+{% if order.missing %}<p class="note">Closed with {{ order.missing }} item{{ order.missing|pluralize }} that never came.</p>{% endif %}
 {% if order.is_open %}<form method="post" action="{% url 'order_receive' order.pk %}">{% csrf_token %}<input type="hidden" name="seen" value="{{ seen }}">{% endif %}
 <div class="card table"><table>
   <thead><tr><th>Product</th><th class="n">Ordered</th><th class="n">Received</th>{% if order.is_open %}<th class="n">Arrived now</th>{% endif %}{% if user.is_owner %}<th class="n">Cost of each</th><th class="n">Total</th>{% endif %}</tr></thead>

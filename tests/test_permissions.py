@@ -56,6 +56,7 @@ OWNER_ONLY = {
     "order_lines",
     "order_place",
     "order_cancel",
+    "order_close",
     "reorder",
     "reorder_draft",
     "sale_refund",
@@ -96,7 +97,9 @@ def shop(make_product, owner, staff):
         "sale": sale.pk,
         "sale_refund": sale.pk,
     }
-    keys |= dict.fromkeys(("order", "order_lines", "order_place", "order_cancel", "order_receive"), order.pk)
+    keys |= dict.fromkeys(
+        ("order", "order_lines", "order_place", "order_cancel", "order_close", "order_receive"), order.pk
+    )
     return lambda name: reverse(name, args=[keys[name]] if name in keys else [])
 
 

@@ -123,6 +123,12 @@ def order_cancel(request, pk):
     return _step(request, pk, lambda: services.cancel(pk), "{order} is cancelled.")
 
 
+@owner_required
+@require_POST
+def order_close(request, pk):
+    return _step(request, pk, lambda: services.close(pk), "{order} is closed. The rest is no longer on its way.")
+
+
 @require_POST
 def order_receive(request, pk):
     """Staff and owners can both book in a delivery."""

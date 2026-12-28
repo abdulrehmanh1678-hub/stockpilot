@@ -60,6 +60,13 @@ class PurchaseOrder(models.Model):
         return self.status in self.OPEN
 
     @property
+    def missing(self):
+        """How many items never came, once nobody is waiting for them any more."""
+        if self.status != self.Status.RECEIVED:
+            return 0
+        return sum(line.outstanding for line in self.lines.all())
+
+    @property
     def total(self):
         return sum((line.quantity * line.unit_cost for line in self.lines.all()), Decimal(0))
 

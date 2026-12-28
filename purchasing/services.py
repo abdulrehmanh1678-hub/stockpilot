@@ -99,6 +99,18 @@ def cancel(order_id):
 
 
 @transaction.atomic
+def close(order_id, at=None):
+    """Stop waiting for the rest of a delivery, so it no longer counts as on its way."""
+    order = _lock(order_id)
+    if order.status != PurchaseOrder.Status.PARTIAL:
+        raise OrderError("Only an order that arrived in part can be closed.")
+    order.status = PurchaseOrder.Status.RECEIVED
+    order.received_at = at or timezone.now()
+    order.save(update_fields=["status", "received_at"])
+    return order
+
+
+@transaction.atomic
 def receive(order_id, quantities, user, *, seen=None, at=None):
     """Book a delivery into stock. ``quantities`` maps order line ids to how many arrived.
 

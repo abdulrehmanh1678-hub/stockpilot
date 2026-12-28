@@ -27,7 +27,8 @@ the back office, built so that can't happen.
 - **Stock:** every change is written to a history that can't be edited, with who, when and why.
 - **Counts:** type what is on the shelf. If something sold while you were counting, you are asked to check again.
 - **Low-stock alerts:** a level for each product, and a reorder list that knows what is already on its way.
-- **Suppliers and orders:** draft an order from the suggestions, then book in deliveries, in parts if need be.
+- **Suppliers and orders:** draft an order from the suggestions, then book in deliveries, in parts if need be,
+  and close an order when the rest isn't coming.
 - **Refunds:** part or all of a sale, with the goods put back in stock or written off.
 - **Reports:** revenue, tax, cost and profit by day, product, category, person or payment type. Stock value, and
   products that haven't sold in 60 days.
@@ -120,7 +121,7 @@ pip install -r requirements-dev.txt
 DEBUG=1 pytest
 ```
 
-There are 245 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
+There are 249 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
 setup and [uses the shop in a real browser](scripts/browser_check.py), with two tills after the same stock.
 
 ## What it doesn't do

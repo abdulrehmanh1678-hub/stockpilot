@@ -3,7 +3,16 @@ from decimal import Decimal
 import pytest
 
 from purchasing.models import PurchaseLine, PurchaseOrder, Supplier
-from purchasing.services import OrderError, cancel, draft_from_suggestions, place, receive, suggestions
+from purchasing.services import (
+    OrderError,
+    cancel,
+    close,
+    draft_from_suggestions,
+    on_order_by_product,
+    place,
+    receive,
+    suggestions,
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("stock_adds_up")]
 Status = PurchaseOrder.Status
@@ -51,6 +60,27 @@ def test_what_cannot_be_received(order, staff):
         receive(order.pk, {999_999: 1}, staff)
     with pytest.raises(OrderError, match="already booked"):
         receive(order.pk, {line.pk: 1}, staff, seen=3)
+
+
+def test_closing_an_order_when_the_rest_is_not_coming(supplier, owner, make_product, as_owner):
+    product = make_product(stock=2, supplier=supplier, reorder_level=5, target_stock=20)
+    order = draft_from_suggestions(supplier, owner)
+    with pytest.raises(OrderError, match="arrived in part"):
+        close(order.pk)
+    place(order.pk)
+    receive(order.pk, {order.lines.get().pk: 1}, owner)
+    # Waiting for 17 that will never come, the reorder list says to buy nothing.
+    assert on_order_by_product() == {product.pk: 17}
+    assert [item.quantity for item in suggestions()] == [0]
+
+    page = as_owner.post(f"/orders/{order.pk}/close", follow=True)
+    assert "Closed with 17 items that never came." in page.content.decode()
+    order.refresh_from_db()
+    assert (order.status, order.is_open, bool(order.received_at)) == (Status.RECEIVED, False, True)
+    assert on_order_by_product() == {}
+    assert [item.quantity for item in suggestions()] == [17]
+    with pytest.raises(OrderError, match="isn't waiting"):
+        receive(order.pk, {order.lines.get().pk: 1}, owner)
 
 
 def test_order_steps(order, supplier, owner, staff):
