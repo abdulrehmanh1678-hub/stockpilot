@@ -30,7 +30,8 @@ the back office, built so that can't happen.
 - **Suppliers and orders:** draft an order from the suggestions, then book in deliveries, in parts if need be,
   and close an order when the rest isn't coming.
 - **Refunds:** part or all of a sale, with the goods put back in stock or written off.
-- **Reports:** revenue, tax, cost and profit by day, product, category, person or payment type. Stock value, and
+- **Tax:** one rate for the shop, and another for any product that needs it. The receipt and the reports list each rate.
+- **Reports:** revenue, tax, cost and profit by day, product, category, person, tax rate or payment type. Stock value, and
   products that haven't sold in 60 days.
 - **CSV:** import products with a preview that lists every mistake by row. Export products, sales, stock and history.
 - **Two roles:** owners see everything. Staff sell and book in deliveries, and never see costs or profit.
@@ -122,7 +123,7 @@ pip install -r requirements-dev.txt
 DEBUG=1 pytest
 ```
 
-There are 263 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
+There are 271 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
 setup and [uses the shop in a real browser](scripts/browser_check.py), with two tills after the same stock.
 
 ## What it doesn't do
@@ -130,7 +131,7 @@ setup and [uses the shop in a real browser](scripts/browser_check.py), with two 
 - Quantities are whole numbers, so it can't sell by weight.
 - Card payments are only noted down. The card machine stays separate.
 - It is made for one shop in one place.
-- Tax is a single rate for the whole shop.
+- Each product has one tax rate. It can't add two taxes on one line, such as a state and a city tax.
 
 ## License
 

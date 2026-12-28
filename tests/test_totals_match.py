@@ -15,7 +15,7 @@ from sales.services import work_out
 SCRIPT = """
 const { workOutTotals } = require(process.argv[1]);
 const cases = JSON.parse(require("fs").readFileSync(0, "utf8"));
-console.log(JSON.stringify(cases.map((c) => workOutTotals(c.amounts, c.discount, c.rate, c.included))));
+console.log(JSON.stringify(cases.map((c) => workOutTotals(c.lines, c.discount, c.included))));
 """
 
 
@@ -24,9 +24,14 @@ def test_browser_and_server_agree():
     rng = random.Random(3)
     cases = [
         {
-            "amounts": [rng.choice([rng.randrange(1, 100), rng.randrange(1, 10**7)]) for _ in range(rng.randint(1, 6))],
+            "lines": [
+                {
+                    "amount": rng.choice([rng.randrange(1, 100), rng.randrange(1, 10**7), rng.randrange(10**11)]),
+                    "tax": rng.choice([0, 5, 7.25, 8, 17, 19.6, 20, rng.randrange(0, 10001) / 100]),
+                }
+                for _ in range(rng.randint(1, 6))
+            ],
             "discount": rng.choice([0, 0, 5, 10, 12.5, 33.33, 100, rng.randrange(0, 10001) / 100]),
-            "rate": rng.choice([0, 5, 7.25, 8, 17, 19.6, 20, rng.randrange(0, 10001) / 100]),
             "included": rng.random() < 0.5,
         }
         for _ in range(20_000)
@@ -40,9 +45,9 @@ def test_browser_and_server_agree():
     ).stdout
     for case, browser in zip(cases, json.loads(output), strict=True):
         server = work_out(
-            [Decimal(amount) / 100 for amount in case["amounts"]],
+            [Decimal(line["amount"]) / 100 for line in case["lines"]],
             discount_percent=Decimal(str(case["discount"])),
-            tax_rate=Decimal(str(case["rate"])),
+            tax_rates=[Decimal(str(line["tax"])) for line in case["lines"]],
             tax_included=case["included"],
         )
         expected = {name: int(getattr(server, name) * 100) for name in ("subtotal", "tax", "total")}

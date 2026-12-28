@@ -42,6 +42,7 @@ def sell_search(request):
     """Products for the sell screen. Costs are left out, because staff can read this."""
     text = request.GET.get("q", "").replace("\x00", "").strip()
     products = Product.objects.filter(is_active=True)
+    shop = ShopSettings.load()
     exact = products.filter(barcode=text).first() if text else None
     exact = exact or (products.filter(sku__iexact=text).first() if text else None)
     category = request.GET.get("category", "")
@@ -56,6 +57,7 @@ def sell_search(request):
             "name": product.name,
             "sku": product.sku,
             "price": str(product.price),
+            "tax": str(product.tax_rate_in(shop)),
             "stock": product.on_hand,
             "low": product.is_low,
         }

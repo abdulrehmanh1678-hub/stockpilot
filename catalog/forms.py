@@ -17,6 +17,7 @@ class ProductForm(forms.ModelForm):
             "category",
             "supplier",
             "price",
+            "tax_rate",
             "reorder_level",
             "target_stock",
             "is_active",

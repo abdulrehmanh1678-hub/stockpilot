@@ -23,6 +23,7 @@ COLUMNS = [
     "supplier",
     "barcode",
     "price",
+    "tax_rate",
     "low_stock_level",
     "target_stock",
     "for_sale",
@@ -72,6 +73,7 @@ def export_products():
                 product.supplier.name if product.supplier else "",
                 product.barcode,
                 product.price,
+                "" if product.tax_rate is None else product.tax_rate,
                 product.reorder_level,
                 product.target_stock,
                 "yes" if product.is_active else "no",
@@ -211,6 +213,11 @@ def _plan_row(number, cell, existing, seen, barcode_owner):
         updates["name"] = cell["name"]
     if cell.get("price"):
         updates["price"] = _number(cell["price"], "price")
+    if rate := cell.get("tax_rate"):
+        # An empty cell leaves things as they are, so going back to the shop's rate needs a word.
+        updates["tax_rate"] = None if rate.lower() == "shop" else _number(rate.removesuffix("%").strip(), "tax rate")
+        if updates["tax_rate"] is not None and updates["tax_rate"] > 100:
+            raise ValueError("the tax rate is more than 100.")
     if cell.get("low_stock_level"):
         updates["reorder_level"] = _number(cell["low_stock_level"], "low-stock level", whole=True)
     if cell.get("target_stock"):

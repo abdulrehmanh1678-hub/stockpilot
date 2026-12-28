@@ -38,7 +38,7 @@ def test_by_day_puts_refunds_on_their_own_day(week):
     assert [row.items for row in rows] == [8, 0, -1, 0]
 
 
-@pytest.mark.parametrize("group", ["day", "product", "category", "person", "payment"])
+@pytest.mark.parametrize("group", ["day", "product", "category", "person", "payment", "tax"])
 def test_every_view_has_the_same_total(week, group):
     total = add_up(sales_by(group, week))
     assert (total.revenue, total.tax, total.cost, total.items) == (D("28.00"), D("2.80"), D("7.00"), 7)
@@ -71,6 +71,17 @@ def test_two_products_with_one_name_stay_two_rows(make_product, owner):
     today = timezone.localdate()
     rows = {row.label: row.revenue for row in sales_by("product", Period(today, today))}
     assert rows == {f"Candle ({small.sku})": D("3.00"), f"Candle ({large.sku})": D("7.00"), "Mug": D("2.00")}
+
+
+def test_by_tax_rate(make_product, owner):
+    ShopSettings(tax_rate=D("17.5")).save()
+    lamp = make_product(stock=5, price="10.00")
+    book = make_product(stock=5, price="8.00", tax_rate=D(0))
+    sale = checkout(user=owner, items=[(lamp.pk, 2), (book.pk, 1)])
+    refund(sale_id=sale.pk, quantities={sale.lines.get(product=lamp).pk: 1}, user=owner)
+    today = timezone.localdate()
+    rows = {row.label: (row.revenue, row.tax) for row in sales_by("tax", Period(today, today))}
+    assert rows == {"17.5%": (D("10.00"), D("1.75")), "0%": (D("8.00"), D("0.00"))}
 
 
 def test_groups(week):

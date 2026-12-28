@@ -41,7 +41,7 @@ def test_line_figures_add_up_to_the_sale(included):
         sums = work_out(
             amounts,
             discount_percent=D(rng.choice(["0", "5", "12.5", "33.33", "100"])),
-            tax_rate=D(rng.choice(["0", "8", "17.5", "20"])),
+            tax_rates=[D(rng.choice(["0", "8", "17.5", "20"])) for _ in amounts],
             tax_included=included,
         )
         assert sum(sums.line_totals) == sums.total
@@ -50,10 +50,18 @@ def test_line_figures_add_up_to_the_sale(included):
 
 
 def test_tax_on_top_and_tax_inside():
-    on_top = work_out([D("10.00")], discount_percent=D(10), tax_rate=D(20), tax_included=False)
+    on_top = work_out([D("10.00")], discount_percent=D(10), tax_rates=[D(20)], tax_included=False)
     assert (on_top.discount, on_top.tax, on_top.total) == (D("1.00"), D("1.80"), D("10.80"))
-    inside = work_out([D("12.00")], discount_percent=D(0), tax_rate=D(20), tax_included=True)
+    inside = work_out([D("12.00")], discount_percent=D(0), tax_rates=[D(20)], tax_included=True)
     assert (inside.tax, inside.total) == (D("2.00"), D("12.00"))
+
+
+def test_tax_is_rounded_once_for_each_rate():
+    # Three lines at 5% of 0.10 are 0.015 of tax together. Rounded one by one they would be 0.03.
+    amounts = [D("0.10"), D("0.10"), D("0.10"), D("1.00"), D("4.00")]
+    sums = work_out(amounts, discount_percent=D(0), tax_rates=[D(5), D(5), D(5), D(20), D(0)], tax_included=False)
+    assert (sum(sums.line_taxes[:3]), sums.line_taxes[3:]) == (D("0.02"), [D("0.20"), D("0.00")])
+    assert (sums.tax, sums.total) == (D("0.22"), D("5.52"))
 
 
 # --- selling ---------------------------------------------------------------
@@ -139,6 +147,49 @@ def test_a_used_key_does_not_hide_a_changed_basket(make_product, staff, owner):
 
 
 # --- refunds ---------------------------------------------------------------
+
+
+def test_products_with_a_tax_rate_of_their_own(make_product, owner, as_owner):
+    set_shop(tax_rate=D(20))
+    mug = make_product(name="Mug", stock=5, price="10.00")
+    book = make_product(name="Book", stock=5, price="10.00", tax_rate=D(0))
+    heater = make_product(name="Heater", stock=5, price="10.00", tax_rate=D(5))
+    sale = checkout(user=owner, items=[(mug.pk, 1), (book.pk, 1), (heater.pk, 2)], discount_percent=D(10))
+    assert {line.name: line.tax for line in sale.lines.all()} == {"Mug": D("1.80"), "Book": 0, "Heater": D("0.90")}
+    assert (sale.tax, sale.total) == (D("2.70"), D("38.70"))
+    assert sale.taxes == [(D(20), D("1.80")), (D(5), D("0.90"))]
+
+    receipt = as_owner.get(f"/sales/{sale.pk}").content.decode()
+    assert "Tax 20%</dt><dd>$1.80" in receipt
+    assert "Tax 5%</dt><dd>$0.90" in receipt
+    assert "Tax 0%" not in receipt
+
+    # The shop's rate and the product's change later. The receipt and the refund stay as they were.
+    set_shop(tax_rate=D(25))
+    heater.tax_rate = None
+    heater.save()
+    made = refund(sale_id=sale.pk, quantities={sale.lines.get(product=heater).pk: 1}, user=owner)
+    assert (made.total, made.lines.get().tax) == (D("9.45"), D("0.45"))
+    assert as_owner.get(f"/sales/{sale.pk}").content.decode().count("Tax 5%") == 1
+
+
+def test_the_sell_screen_is_told_the_rate_and_a_change_is_noticed(make_product, owner, as_owner):
+    set_shop(tax_rate=D(20))
+    tea = make_product(name="Tea", stock=5, price="10.00")
+    book = make_product(name="Book", stock=5, price="10.00", tax_rate=D(0))
+    found = as_owner.get("/sell/search").json()["products"]
+    assert {item["name"]: D(item["tax"]) for item in found} == {"Tea": 20, "Book": 0}
+    checkout(user=owner, items=[(book.pk, 1), (tea.pk, 1)], expected_total=D("22.00"))
+    book.tax_rate = None
+    book.save()
+    with pytest.raises(PriceChanged, match=r"tax rate changed .* now 24\.00, not 22\.00"):
+        checkout(user=owner, items=[(book.pk, 1), (tea.pk, 1)], expected_total=D("22.00"))
+
+
+def test_a_basket_too_big_for_the_database_is_refused(make_product, owner):
+    tower = make_product(stock=9999, price="99999999.99")
+    with pytest.raises(SaleError, match="too big"):
+        checkout(user=owner, items=[(tower.pk, 9999)], discount_percent=D(100))
 
 
 def test_refunding_one_at_a_time_gives_back_the_exact_total(make_product, owner):

@@ -8,9 +8,9 @@
   <table>{% for line in lines %}<tr><td>{{ line.name }}<small>{{ line.quantity }} × {% money line.unit_price %}</small></td><td class="n">{% money line.gross %}</td></tr>{% endfor %}</table>
   <dl>
     {% if sale.discount %}<div><dt>Subtotal</dt><dd>{% money sale.subtotal %}</dd></div><div><dt>Discount {{ sale.discount_percent|floatformat:"-2" }}%</dt><dd>-{% money sale.discount %}</dd></div>{% endif %}
-    {% if sale.tax and not sale.tax_included %}<div><dt>Tax {{ sale.tax_rate|floatformat:"-2" }}%</dt><dd>{% money sale.tax %}</dd></div>{% endif %}
+    {% if not sale.tax_included %}{% for rate, tax in sale.taxes %}<div><dt>Tax {{ rate|floatformat:"-2" }}%</dt><dd>{% money tax %}</dd></div>{% endfor %}{% endif %}
     <div class="total"><dt>Total</dt><dd>{% money sale.total %}</dd></div>
-    {% if sale.tax and sale.tax_included %}<div><dt>Includes tax {{ sale.tax_rate|floatformat:"-2" }}%</dt><dd>{% money sale.tax %}</dd></div>{% endif %}
+    {% if sale.tax_included %}{% for rate, tax in sale.taxes %}<div><dt>Includes tax {{ rate|floatformat:"-2" }}%</dt><dd>{% money tax %}</dd></div>{% endfor %}{% endif %}
     <div><dt>{{ sale.get_payment_display }}</dt><dd>{% if sale.cash_received is not None %}{% money sale.cash_received %}{% else %}{% money sale.total %}{% endif %}</dd></div>
     {% if sale.change_due %}<div><dt>Change</dt><dd>{% money sale.change_due %}</dd></div>{% endif %}
     {% for item in refunds %}<div><dt>Refund {{ item.created_at|date:"j M Y" }}</dt><dd>-{% money item.total %}</dd></div>{% endfor %}

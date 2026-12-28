@@ -112,6 +112,21 @@ def test_export_imports_back_without_changes(as_owner, owner, make_product):
     assert (plan.new, plan.changed, plan.unchanged) == ([], [], 2)
 
 
+def test_tax_rates(as_owner, owner, make_product):
+    make_product(name="Mug", tax_rate=Decimal("7.25"))
+    make_product(name="Book")
+    run("sku,name,price,tax_rate\nA,Egg,1,0\nB,Lamp,1,\nC,Milk,1,5 %\nT-001,,,SHOP\nT-002,,,19.6\n", owner)
+    rates = dict(Product.objects.values_list("name", "tax_rate"))
+    assert rates == {"Egg": 0, "Lamp": None, "Milk": 5, "Mug": None, "Book": Decimal("19.6")}
+    text = csvio.decode(as_owner.get("/products/export.csv").content)
+    assert [row["tax_rate"] for row in csv.DictReader(io.StringIO(text))] == ["0.00", "", "5.00", "", "19.60"]
+    assert run(text, owner).unchanged == 5
+    assert csvio.plan_import("sku,tax_rate\nA,101\nB,high\n").errors == [
+        "Row 2: the tax rate is more than 100.",
+        'Row 3: "high" is not a tax rate. Write only the number, such as 12 or 12.50.',
+    ]
+
+
 def test_semicolons_and_old_excel_files(owner):
     run(csvio.decode("sku;name;price\nA;Café;2\n".encode("cp1252")), owner)
     assert Product.objects.get().name == "Café"

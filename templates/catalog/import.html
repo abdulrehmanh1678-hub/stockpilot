@@ -20,7 +20,7 @@
 {% endif %}
 <form class="card form" method="post" enctype="multipart/form-data">{% csrf_token %}
   {% include "fields.html" %}
-  <p>The first row holds the column names. Only <b>sku</b> is always needed, and new products also need a <b>name</b> and a <b>price</b>. Empty cells leave things as they are.</p>
+  <p>The first row holds the column names. Only <b>sku</b> is always needed, and new products also need a <b>name</b> and a <b>price</b>. Empty cells leave things as they are. In <b>tax_rate</b>, write <b>shop</b> to go back to the shop's usual rate.</p>
   <p class="codes">{% for name in columns %}<code>{{ name }}</code> {% endfor %}</p>
   <div class="actions"><button class="button">Check the file</button><a href="{% url 'product_export' %}">Download your products as an example</a></div>
 </form>

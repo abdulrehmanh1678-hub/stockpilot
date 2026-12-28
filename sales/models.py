@@ -1,4 +1,5 @@
 import uuid
+from collections import defaultdict
 
 from django.conf import settings
 from django.db import models
@@ -23,7 +24,12 @@ class Sale(models.Model):
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    tax_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text="The shop's own rate that day. Each line has the one it got.",
+    )
     tax_included = models.BooleanField(default=False)
     tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
@@ -44,6 +50,14 @@ class Sale(models.Model):
         return None if self.cash_received is None else self.cash_received - self.total
 
     @property
+    def taxes(self):
+        """[(rate, tax)] for the receipt, highest rate first. Lines without tax are left out."""
+        by_rate = defaultdict(int)
+        for line in self.lines.all():
+            by_rate[line.tax_rate] += line.tax
+        return sorted(((rate, tax) for rate, tax in by_rate.items() if tax), reverse=True)
+
+    @property
     def refunded(self):
         return self.refunds.aggregate(total=Sum("total"))["total"] or 0
 
@@ -57,6 +71,7 @@ class SaleLine(models.Model):
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     unit_cost = models.DecimalField(max_digits=12, decimal_places=4)
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2, help_text="What the customer paid for this line.")
     returned = models.PositiveIntegerField(default=0)

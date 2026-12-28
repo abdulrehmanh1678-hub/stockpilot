@@ -17,6 +17,7 @@ from .models import Payment, Refund, RefundLine, Sale, SaleLine
 
 MAX_LINES = 200
 MAX_QUANTITY = 9999
+MAX_AMOUNT = 10**9
 
 
 class SaleError(Exception):
@@ -38,20 +39,30 @@ class Totals:
     line_totals: list
 
 
-def work_out(amounts, *, discount_percent, tax_rate, tax_included):
-    """Totals for a basket whose lines cost ``amounts``. The line figures add up to the totals exactly."""
+def work_out(amounts, *, discount_percent, tax_rates, tax_included):
+    """Totals for a basket whose lines cost ``amounts`` and are taxed at ``tax_rates``.
+
+    The line figures add up to the totals exactly. Tax is worked out and rounded once for each
+    rate, the way a tax return asks for it, and then shared between that rate's lines.
+    """
     subtotal = sum(amounts, ZERO)
     discount = round_money(subtotal * discount_percent / 100)
     line_discounts = share_out(discount, amounts)
     nets = [amount - part for amount, part in zip(amounts, line_discounts, strict=True)]
     net = subtotal - discount
+
+    line_taxes = [ZERO] * len(nets)
+    for rate in set(tax_rates):
+        places = [index for index, other in enumerate(tax_rates) if other == rate]
+        taxed = [nets[index] for index in places]
+        tax = round_money(sum(taxed) * rate / (100 + rate if tax_included else 100))
+        for index, part in zip(places, share_out(tax, taxed), strict=True):
+            line_taxes[index] = part
+    tax = sum(line_taxes, ZERO)
+
     if tax_included:
-        tax = round_money(net * tax_rate / (100 + tax_rate))
-        line_taxes = share_out(tax, nets)
         line_totals, total = nets, net
     else:
-        tax = round_money(net * tax_rate / 100)
-        line_taxes = share_out(tax, nets)
         line_totals = [amount + part for amount, part in zip(nets, line_taxes, strict=True)]
         total = net + tax
     return Totals(subtotal, discount, tax, total, line_discounts, line_taxes, line_totals)
@@ -134,15 +145,19 @@ def _checkout(user, basket, key, payment, discount_percent, cash_received, expec
         raise NotEnoughStock(shortages)
 
     amounts = [products[pk].price * quantity for pk, quantity in basket.items()]
+    if sum(amounts) >= MAX_AMOUNT:
+        raise SaleError("That basket is too big. Split it into smaller sales.")
+    tax_rates = [products[pk].tax_rate_in(shop) for pk in basket]
     totals = work_out(
         amounts,
         discount_percent=discount_percent,
-        tax_rate=shop.tax_rate,
+        tax_rates=tax_rates,
         tax_included=shop.prices_include_tax,
     )
     if expected_total is not None and expected_total != totals.total:
         raise PriceChanged(
-            f"A price changed while this basket was open. The total is now {totals.total}, not {expected_total}. "
+            "A price or a tax rate changed while this basket was open. "
+            f"The total is now {totals.total}, not {expected_total}. "
             "Check it with the customer, then take payment again."
         )
     if payment != Payment.CASH:
@@ -174,6 +189,7 @@ def _checkout(user, basket, key, payment, discount_percent, cash_received, expec
             unit_price=products[pk].price,
             unit_cost=products[pk].average_cost,
             discount=totals.line_discounts[index],
+            tax_rate=tax_rates[index],
             tax=totals.line_taxes[index],
             total=totals.line_totals[index],
         )

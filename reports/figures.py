@@ -25,6 +25,7 @@ GROUPS = {
         Coalesce("sale_line__product__category__name", Value("No category")),
     ),
     "person": ("Person", F("sale__cashier__username"), F("refund__sale__cashier__username")),
+    "tax": ("Tax rate", F("tax_rate"), F("sale_line__tax_rate")),
     "payment": ("Payment", F("sale__payment"), F("refund__sale__payment")),
 }
 MONEY = DecimalField(max_digits=18, decimal_places=4)
@@ -117,6 +118,8 @@ def sales_by(group, period):
         labels = _product_labels(result)
     elif group == "payment":
         labels = dict(Payment.choices)
+    elif group == "tax":
+        labels = {rate: f"{rate.normalize():f}%" for rate in result}
     for key, figures in result.items():
         figures.label = labels.get(key, key)
     if group == "day":

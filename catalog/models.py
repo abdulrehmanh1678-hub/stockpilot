@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
@@ -45,6 +45,15 @@ class Product(models.Model):
         "purchasing.Supplier", on_delete=models.PROTECT, null=True, blank=True, related_name="products"
     )
     price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    tax_rate = models.DecimalField(
+        "tax rate (%)",
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+        help_text="Leave empty for the shop's usual rate. Write 0 for something without tax.",
+    )
     reorder_level = models.PositiveIntegerField(
         "low-stock level", default=0, help_text="You get an alert at this number or below. 0 turns the alert off."
     )
@@ -99,6 +108,9 @@ class Product(models.Model):
     @property
     def is_low(self):
         return self.is_active and self.reorder_level > 0 and self.on_hand <= self.reorder_level
+
+    def tax_rate_in(self, shop):
+        return shop.tax_rate if self.tax_rate is None else self.tax_rate
 
     @property
     def stock_value(self):

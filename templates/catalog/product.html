@@ -6,6 +6,7 @@
 <dl class="tiles">
   <div class="card"><dt>In stock {% include "catalog/stock_chip.html" %}</dt><dd>{{ product.on_hand }}</dd></div>
   <div class="card"><dt>Price</dt><dd>{% money product.price %}</dd></div>
+  {% if product.tax_rate is not None %}<div class="card"><dt>Tax rate</dt><dd>{{ product.tax_rate|floatformat:"-2" }}%</dd></div>{% endif %}
   <div class="card"><dt>Low-stock level</dt><dd>{{ product.reorder_level|default:"Off" }}</dd></div>
   {% if user.is_owner %}<div class="card"><dt>Average cost</dt><dd>{% money product.average_cost %}</dd></div>
   <div class="card"><dt>Supplier</dt><dd class="words">{{ product.supplier|default:"None" }}</dd></div>{% endif %}

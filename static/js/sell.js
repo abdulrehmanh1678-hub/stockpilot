@@ -5,7 +5,6 @@
 const screen = document.getElementById("sell");
 const $ = (id) => document.getElementById(id);
 const settings = screen.dataset;
-const taxRate = Number(settings.tax);
 const taxIncluded = settings.taxIncluded === "yes";
 const storageKey = `basket-${settings.person}`;
 
@@ -55,8 +54,12 @@ function showProblem(message) {
 function totals() {
   const typed = Math.min(100, Math.max(0, Number($("discount").value) || 0));
   const percent = Math.round(typed * 100) / 100;
-  const amounts = basket.lines.map((line) => toCents(line.price) * line.quantity);
-  return { percent, ...workOutTotals(amounts, percent, taxRate, taxIncluded) };
+  // A basket from before products had a rate of their own has none on its lines.
+  const lines = basket.lines.map((line) => ({
+    amount: toCents(line.price) * line.quantity,
+    tax: Number(line.tax ?? settings.tax),
+  }));
+  return { percent, ...workOutTotals(lines, percent, taxIncluded) };
 }
 
 const payment = () => document.querySelector("input[name=payment]:checked").value;
@@ -65,6 +68,7 @@ function drawTotals() {
   const { subtotal, tax, total } = totals();
   $("subtotal").textContent = money(subtotal);
   $("tax").textContent = money(tax);
+  $("tax-row").hidden = !tax && !Number(settings.tax);
   $("total").textContent = money(total);
   const cash = payment() === "cash";
   $("cash-row").hidden = !cash;
@@ -117,10 +121,12 @@ function add(product) {
   if (line) {
     // Pick up a price or stock figure that changed since the first tap.
     line.price = product.price;
+    line.tax = product.tax;
     line.stock = product.stock;
     setQuantity(line, line.quantity + 1);
   } else {
-    basket.lines.push({ id: product.id, name: product.name, price: product.price, stock: product.stock, quantity: 0 });
+    const { id, name, price, tax, stock } = product;
+    basket.lines.push({ id, name, price, tax, stock, quantity: 0 });
     setQuantity(basket.lines.at(-1), 1);
   }
 }
@@ -266,7 +272,9 @@ $("finish").addEventListener("click", async () => {
 async function refreshBasket() {
   const found = await Promise.all(basket.lines.map((line) => lookUpProduct(line)));
   basket.lines.forEach((line, index) => {
-    if (found[index]) Object.assign(line, { price: found[index].price, stock: found[index].stock });
+    if (!found[index]) return;
+    const { price, tax, stock } = found[index];
+    Object.assign(line, { price, tax, stock });
   });
   drawBasket();
   search();
