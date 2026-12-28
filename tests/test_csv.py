@@ -40,6 +40,24 @@ def test_known_products_are_updated_but_keep_their_stock(owner, make_product):
     assert (len(plan.new), len(plan.changed), plan.stock_ignored) == (0, 1, 1)
 
 
+def test_a_character_the_database_cannot_store_is_refused(as_owner):
+    # PostgreSQL has no NUL in text. This used to pass the check and then fail while saving.
+    file = SimpleUploadedFile("products.csv", b"sku,name,price\nA,Tea,1\nB,Bad\x00name,2\n")
+    page = as_owner.post("/products/import", {"file": file}).content.decode()
+    assert "Row 3: the name has a character in it that can&#x27;t be stored." in page
+    assert as_owner.post("/products/import/confirm", follow=True).status_code == 200
+    assert not Product.objects.exists()
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-8-sig", "cp1252"])
+@pytest.mark.parametrize("mark", [",", ";", "\t"])
+def test_files_as_spreadsheets_save_them(owner, encoding, mark):
+    text = "SKU,Name,Price\r\nA,Crème brûlée,2.50\r\n".replace(",", mark)
+    run(csvio.decode(text.encode(encoding)), owner)
+    product = Product.objects.get()
+    assert (product.name, product.price) == ("Crème brûlée", Decimal("2.50"))
+
+
 def test_every_mistake_is_listed_at_once(make_product):
     make_product(barcode="111")
     plan = csvio.plan_import(

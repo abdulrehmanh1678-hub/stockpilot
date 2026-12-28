@@ -1,5 +1,6 @@
 """Reading and writing the product spreadsheet."""
 
+import codecs
 import csv
 import io
 import re
@@ -116,6 +117,8 @@ class Plan:
 
 
 def decode(data):
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")  # Excel's "Unicode text"
     try:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -124,7 +127,7 @@ def decode(data):
 
 def _read(text):
     first = text.lstrip().split("\n", 1)[0]
-    delimiter = ";" if first.count(";") > first.count(",") else ","
+    delimiter = max(",;\t", key=first.count)
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
     header = [cell.strip().lower().replace(" ", "_").replace("-", "_") for cell in next(reader, [])]
     return header, reader
@@ -198,6 +201,10 @@ def _plan_row(number, cell, existing, seen, barcode_owner):
         for name in ("name", "price"):
             if not cell.get(name):
                 raise ValueError(f"a new product needs a {name}.")
+
+    for name, value in cell.items():
+        if "\x00" in value:
+            raise ValueError(f"the {name} has a character in it that can't be stored.")
 
     updates = {}
     if cell.get("name"):
