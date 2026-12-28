@@ -3,20 +3,22 @@ from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 
+from .devices import known_device
 from .models import LoginFailure, ShopSettings, User
 
 
 class SignInForm(AuthenticationForm):
     def clean(self):
         username = self.cleaned_data.get("username") or ""
-        if LoginFailure.is_blocked(username):
+        device = known_device(self.request, username)
+        if LoginFailure.is_blocked(username, device):
             raise ValidationError("Too many wrong passwords. Wait a few minutes, then try again.")
         try:
             cleaned = super().clean()
         except ValidationError:
-            LoginFailure.record(username)
+            LoginFailure.record(username, device)
             raise
-        LoginFailure.clear(username)
+        LoginFailure.clear(username, device)
         return cleaned
 
 

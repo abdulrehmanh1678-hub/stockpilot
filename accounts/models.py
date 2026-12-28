@@ -62,6 +62,9 @@ class LoginFailure(models.Model):
     """Recent failed sign-ins. Kept in the database so every web worker sees the same count."""
 
     username = models.CharField(max_length=150, db_index=True)
+    # Set when the browser had signed in with this name before. Such a browser has a count of
+    # its own, so a stranger who knows a name can't lock its owner out of the shop's own till.
+    device = models.CharField(max_length=32, blank=True)
     at = models.DateTimeField(default=timezone.now)
 
     @classmethod
@@ -69,15 +72,15 @@ class LoginFailure(models.Model):
         return timezone.now() - timedelta(minutes=settings.LOGIN_FAILURE_WINDOW_MINUTES)
 
     @classmethod
-    def is_blocked(cls, username):
-        recent = cls.objects.filter(username=username.lower()[:150], at__gte=cls._window_start())
+    def is_blocked(cls, username, device=""):
+        recent = cls.objects.filter(username=username.lower()[:150], device=device, at__gte=cls._window_start())
         return recent.count() >= settings.LOGIN_MAX_FAILURES
 
     @classmethod
-    def record(cls, username):
+    def record(cls, username, device=""):
         cls.objects.filter(at__lt=cls._window_start()).delete()
-        cls.objects.create(username=username.lower()[:150])
+        cls.objects.create(username=username.lower()[:150], device=device)
 
     @classmethod
-    def clear(cls, username):
-        cls.objects.filter(username=username.lower()[:150]).delete()
+    def clear(cls, username, device=""):
+        cls.objects.filter(username=username.lower()[:150], device=device).delete()

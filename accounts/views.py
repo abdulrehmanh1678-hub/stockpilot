@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .devices import remember_device
 from .forms import PersonForm, ShopForm, SignInForm
 from .models import ShopSettings, User
 from .permissions import owner_required
@@ -11,6 +12,11 @@ class SignInView(LoginView):
     template_name = "accounts/login.html"
     authentication_form = SignInForm
     redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        remember_device(self.request, response, form.get_user().username)
+        return response
 
 
 @owner_required

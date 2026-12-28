@@ -112,7 +112,8 @@ Some choices worth knowing about:
   every address with who may open it, and fail when a new page isn't on the list.
 - Django's admin is left out, because it would let someone change a stock figure without a history line.
 - A strict content security policy blocks all inline scripts and styles.
-- Eight wrong passwords for one name block it for ten minutes.
+- Eight wrong passwords for one name block it for ten minutes. A browser that has signed in with that name before has
+  a count of its own, so a stranger who guesses at a name can't lock its owner out of the shop's own till.
 
 ## Tests
 
@@ -121,7 +122,7 @@ pip install -r requirements-dev.txt
 DEBUG=1 pytest
 ```
 
-There are 261 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
+There are 263 tests. CI runs them on Python 3.12 and 3.13 with SQLite and PostgreSQL, then starts the Docker
 setup and [uses the shop in a real browser](scripts/browser_check.py), with two tills after the same stock.
 
 ## What it doesn't do
